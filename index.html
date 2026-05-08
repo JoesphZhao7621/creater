@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta nameviewport="width=device-width, initial-scale=1.0">
+    <title>数字资产命名生成器</title>
+    <style>
+        :root {
+            --primary-color: #2c3e50;
+            --accent-color: #3498db;
+            --bg-color: #f4f7f6;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: var(--bg-color);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+        }
+        .container {
+            width: 100%;
+            max-width: 500px;
+            background: white;
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+        }
+        h2 {
+            color: var(--primary-color);
+            text-align: center;
+            font-size: 1.5rem;
+            margin-bottom: 25px;
+            border-bottom: 2px solid var(--accent-color);
+            padding-bottom: 10px;
+        }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #34495e;
+        }
+        input[type="text"], select {
+            width: 10 
+            padding: 12px;
+            border: 1px solid #dcdfe6;
+            border-radius: 8px;
+            font-size: 16px; /* 防止 iOS 缩放 */
+            box-sizing: border-box;
+        }
+        input[type="text"]:focus, select:focus {
+            outline: none;
+            border-color: var(--accent-color);
+        }
+        .result-area {
+            margin-top: 30px;
+            padding: 15px;
+            background-color: #eef7fd;
+            border-left: 5px solid var(--accent-color);
+            border-radius: 5px;
+        }
+        .result-label {
+            font-size: 0.9rem;
+            color: #7f8c8d;
+            margin-bottom: 5px;
+        }
+        #finalFileName {
+            word-wrap: break-word;
+            font-family: monospace;
+            font-weight: bold;
+            color: var_primary_color;
+            font-size: 1.1rem;
+            margin: 0;
+        }
+        .copy-btn {
+            width: 100%;
+            margin-top:  15px;
+            padding: 15px;
+            background-color: var(--accent-color);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+        .copy-btn:active {
+            background-color: #2980b9;
+            transform: scale(0.98);
+        }
+        .toast {
+            visibility: hidden;
+            min-width: 200px;
+            background-color: #333;
+            color: #fff;
+            text-align: center;
+            border-radius: 5px;
+            padding: 15px;
+            position:fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            z_opacity: 1;
+        }
+        .toast.show {
+            visibility: visible;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>📄 文件命名生成器</h2>
+    
+    <!-- 项目编号 -->
+    <div class="form-group">
+        <label for="projectId">项目编号 (Project ID)</label>
+        <input type="text" id="projectId" placeholder="例如: 2026-GD-BG-001" oninput="generate()">
+    </div>
+
+    <!-- 资产舱类型 -->
+    <div class="form-group">
+        <label for="podCode">所属舱室 (Pod Code)</label>
+        <select id="podCode" onchange="generate()">
+            <option value="" disabled selected>-- 请选择舱室 --</option>
+            <option value="ZB">商务/投标舱 (ZB)</option>
+            <option value="TB">中标结果舱 (TB)</option>
+            <option value="P3">结算生命舱 (P3)</option>
+            <option value="P4">影像资产库 (P4)</option>
+            <option value="P1">合同商务舱 (P1)</option>
+            <option value="P2">技术方案舱 (P2)</option>
+        </select>
+    </div>
+
+    <!-- 顺序号 -->
+    <div class="form-group">
+        <label for="seqNo">流水/顺序号 (Seq No.)</label>
+        <input type="int" type="text" id="seqNo" placeholder="例如: 01" oninput="generate()">
+    </div>
+
+    <!-- 文件描述 -->
+    <div class="form-group">
+        <label for="description">文件内容/部位 (Description)</label>
+        <input type="text" id="description" placeholder="例如: 大堂背景墙更改" oninput="generate()">
+    </div>
+
+    <!-- 状态/版本后缀 -->
+    <div class="form-group">
+        <label for="suffix">状态/金额/版本 (Suffix)</label>
+        <input type="text" id="suffix" placeholder="例如: [已审批] 或 2.5万" oninput="generate()">
+    </div>
+
+    <!-- 生成结果显示区 -->
+    <div class="result-area">
+        <div class="result-label">生成的标准文件名：</div>
+        <p id="finalFileName">等待输入...</p>
+    </div>
+
+    <button class="copy-btn" onclick="copyToClipboard()">一键复制名称</button>
+</div>
+
+<!-- 提示消息 -->
+<div id="toast" class="toast">已成功复制到剪贴板！</div>
+
+<script>
+    function generate() {
+        try {
+            // 获取输入值
+            const projectId = document.getElementById('projectId').value.trim();
+            const podCode = document.getElementById('podCode').value;
+            const seqNo = document.getElementById('seqNo').value.trim();
+            const description = document.getElementById('description').value.trim();
+            const suffix = document.getElementById('suffix').value.trim();
+
+            if (!projectId) {
+                document.getElementById('finalFileName').innerText = "请输入项目编号";
+                return;
+            }
+
+            // 核心拼接逻辑 (遵循文档规范)
+            // 公式: 项目ID - 舱代码 - 顺序号 - 描述 [状态]
+            let finalName = projectId + "-" + podCode + "-" + seqNo + "-" + description;
+            
+            if (suffix) {
+                finalName += " [" + suffix + "]";
+            }
+
+            // 如果没有输入其他要素，进行占位提示
+            if (!podCode || !seqNo || !description) {
+                document.getElementById('finalFileName').innerText = "...等待完整信息";
+            } else {
+                document.getElementById('finalFileName').innerText = finalName;
+            }
+
+        } catch (e) {
+            console.error("生成错误:", e);
+            document.getElementById('finalFileName').innerText = "发生错误，请检查输入";
+        }
+    }
+
+    function copyToClipboard() {
+        const text = document.getElementById('finalFileName').innerText;
+        if (text === "等待输入..." || text === "...等待完整信息" || text.includes("请输入")) {
+            alert("请先填写有效信息！");
+            return;
+        }
+
+        // 使用现代 Clipboard API 配合 fallback 方案
+        const el = document.createElement('textarea');
+        el.value = text;
+        document.body.appendChild(el);
+        el.select();
+        try {
+            document.execCommand('copy');
+            showToast();
+        } catch (err) {
+            console.error('无法复制', err);
+        }
+        document.body.removeChild(el);
+    }
+
+    function showToast() {
+        const toast = document.getElementById('toast');
+        toast.className = "toast show";
+        setTimeout(() => {
+            toast.className = toast.className.replace("show", "");
+        }, 2000);
+    }
+
+    // 初始化
+    window.onload = generate;
+</script>
+
+</body>
+</html>
